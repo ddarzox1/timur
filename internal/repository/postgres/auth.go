@@ -31,9 +31,30 @@ func (s *Store) CreateSession(ctx context.Context, userID int64, tokenHash strin
 }
 
 func (s *Store) SessionUser(ctx context.Context, tokenHash string, now time.Time) (domain.User, error) {
-	return one[domain.User](ctx, s.db, `SELECT `+userCols+`, o.name AS org_name FROM sessions s
-		JOIN users u ON u.id = s.user_id JOIN orgs o ON o.id = u.org_id `+userJoins+`
+	return one[domain.User](ctx, s.db, `SELECT u.id, coalesce(s.active_org_id, u.org_id) AS org_id, u.platform_admin,
+		coalesce(u.phone, '') AS phone, coalesce(u.iin, '') AS iin, u.name, u.birth_year, u.position,
+		u.department_id, u.location_id, u.role, u.active, u.last_seen_at,
+		coalesce(d.name, '') AS department, coalesce(l.name, '') AS location, o.name AS org_name
+		FROM sessions s JOIN users u ON u.id = s.user_id
+		JOIN orgs o ON o.id = coalesce(s.active_org_id, u.org_id) `+userJoins+`
 		WHERE s.token_hash = $1 AND s.expires_at > $2 AND u.active`, tokenHash, now)
+}
+
+func (s *Store) SetSessionOrg(ctx context.Context, tokenHash string, orgID *int64) error {
+	var target any
+	if orgID != nil {
+		target = *orgID
+	}
+	tag, err := s.db.Exec(ctx, `UPDATE sessions s SET active_org_id = $2
+		FROM users u WHERE s.token_hash = $1 AND u.id = s.user_id AND u.active AND u.platform_admin
+		AND ($2::bigint IS NULL OR EXISTS (SELECT 1 FROM orgs o WHERE o.id = $2))`, tokenHash, target)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return domain.ErrForbidden
+	}
+	return nil
 }
 
 func (s *Store) DeleteSession(ctx context.Context, tokenHash string) error {

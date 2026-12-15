@@ -25,6 +25,7 @@ import (
 	"qauipsiz/internal/usecase/induction"
 	"qauipsiz/internal/usecase/people"
 	"qauipsiz/internal/usecase/pilot"
+	"qauipsiz/internal/usecase/platform"
 )
 
 func main() {
@@ -112,5 +113,6 @@ func NewHandler(store *postgres.Store, files fileStore, filesOrigin string, cfg 
 		People:     people.New(store, files),
 		Dashboard:  dashboard.New(store),
 		Pilot:      pilot.New(store),
+		Platform:   platform.New(store),
 	}, files, httpdelivery.Options{CookieSecure: cfg.CookieSecure, PricePerUser: cfg.PricePerUser, FilesOrigin: filesOrigin})
 }

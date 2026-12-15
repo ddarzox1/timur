@@ -56,6 +56,25 @@ func (h *Handler) withUser(f hf, roles ...string) http.Handler {
 	})
 }
 
+// withPlatformAdmin отделяет глобальный кабинет от ролевой модели организаций.
+func (h *Handler) withPlatformAdmin(f hf) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		u := h.sessionUser(r)
+		if u == nil {
+			redirect(w, r, "/login")
+			return
+		}
+		if !u.PlatformAdmin {
+			http.Error(w, "Нет доступа", http.StatusForbidden)
+			return
+		}
+		if err := h.auth.TouchLastSeen(r.Context(), *u); err != nil {
+			slog.Warn("last_seen", "user", u.ID, "err", err)
+		}
+		serve(w, r.WithContext(context.WithValue(r.Context(), ctxKey{}, u)), *u, f)
+	})
+}
+
 // public — страница без обязательного входа; пользователь подставляется, если он есть.
 func (h *Handler) public(f hf) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

@@ -13,6 +13,7 @@ import (
 	"qauipsiz/internal/usecase/induction"
 	"qauipsiz/internal/usecase/people"
 	"qauipsiz/internal/usecase/pilot"
+	"qauipsiz/internal/usecase/platform"
 	"qauipsiz/web"
 )
 
@@ -36,6 +37,7 @@ type Handler struct {
 	people     *people.Service
 	dashboard  *dashboard.Service
 	pilot      *pilot.Service
+	platform   *platform.Service
 	files      FileServer
 	opt        Options
 }
@@ -48,11 +50,12 @@ type Services struct {
 	People     *people.Service
 	Dashboard  *dashboard.Service
 	Pilot      *pilot.Service
+	Platform   *platform.Service
 }
 
 func New(s Services, files FileServer, opt Options) *Handler {
 	return &Handler{auth: s.Auth, hazards: s.Hazards, inductions: s.Inductions, checklists: s.Checklists,
-		people: s.People, dashboard: s.Dashboard, pilot: s.Pilot, files: files, opt: opt}
+		people: s.People, dashboard: s.Dashboard, pilot: s.Pilot, platform: s.Platform, files: files, opt: opt}
 }
 
 func (h *Handler) Routes() http.Handler {
@@ -66,6 +69,7 @@ func (h *Handler) Routes() http.Handler {
 	orgwide := func(f hf) http.Handler { return h.withUser(f, domain.RoleHSE, domain.RoleAdmin) }
 	assigner := func(f hf) http.Handler { return h.withUser(f, domain.RoleInstructor, domain.RoleHSE, domain.RoleAdmin) }
 	admin := func(f hf) http.Handler { return h.withUser(f, domain.RoleAdmin) }
+	platformAdmin := func(f hf) http.Handler { return h.withPlatformAdmin(f) }
 
 	m.Handle("GET /static/", http.FileServerFS(web.FS))
 	m.Handle("GET /{$}", h.public(h.landing))
@@ -75,6 +79,13 @@ func (h *Handler) Routes() http.Handler {
 	m.Handle("POST /login", h.public(h.login))
 	m.Handle("POST /logout", anyone(h.logout))
 	m.Handle("GET /files/{org}/{name}", anyone(h.file))
+
+	// Глобальный кабинет администратора Qauipsiz.
+	m.Handle("GET /platform", platformAdmin(h.platformOrganizations))
+	m.Handle("GET /platform/orgs/new", platformAdmin(h.platformOrganizationNew))
+	m.Handle("POST /platform/orgs", platformAdmin(h.platformOrganizationCreate))
+	m.Handle("POST /platform/orgs/{id}/enter", platformAdmin(h.platformOrganizationEnter))
+	m.Handle("POST /platform/orgs/leave", platformAdmin(h.platformOrganizationLeave))
 
 	// Сотрудник (мобильный)
 	m.Handle("GET /m", anyone(h.mHome))

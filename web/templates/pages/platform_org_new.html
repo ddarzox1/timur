@@ -1,0 +1,17 @@
+{{define "page"}}{{template "platform" .}}{{end}}
+{{define "title"}}{{t "Новая организация"}}{{end}}
+{{define "content"}}
+<div class="dash-head">
+  <div><h1>{{t "Новая организация"}}</h1><p class="muted">{{t "Создайте пространство компании, затем откройте его кабинет для настройки."}}</p></div>
+  <a class="btn" href="/platform">{{template "i" "chevron-left"}}{{t "К списку"}}</a>
+</div>
+<form class="card platform-org-form" method="post" action="/platform/orgs">
+  <div class="cols">
+    <div class="field"><label for="name">{{t "Название организации"}}</label><input id="name" name="name" value="{{.O.Name}}" maxlength="200" required autofocus></div>
+    <div class="field"><label for="bin">БИН</label><input id="bin" name="bin" value="{{.O.BIN}}" inputmode="numeric" minlength="12" maxlength="12" pattern="[0-9]{12}" placeholder="12 цифр"></div>
+    <div class="field"><label for="last-injury">{{t "Дата последней травмы"}}</label><input id="last-injury" name="last_injury_at" type="date" value="{{with .O.LastInjuryAt}}{{.Format "2006-01-02"}}{{end}}"></div>
+    <div class="field"><label for="warn-days">{{t "Предупреждать о повторном инструктаже за, дней"}}</label><input id="warn-days" name="repeat_warn_days" type="number" min="1" max="90" value="{{.O.RepeatWarnDays}}"></div>
+  </div>
+  <div class="row"><button class="btn primary" type="submit">{{template "i" "plus"}}{{t "Создать организацию"}}</button><a class="btn" href="/platform">{{t "Отмена"}}</a></div>
+</form>
+{{end}}

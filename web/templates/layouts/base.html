@@ -33,6 +33,7 @@
   <label for="nav" class="nav-shade" aria-hidden="true"></label>
   <nav class="side" id="side">
     <a class="logo" href="/admin"><span class="logo-mark">{{template "i" "shield"}}</span><span class="logo-t">Qauipsiz</span></a>
+    {{if .Me.PlatformAdmin}}<a href="/platform">{{template "i" "building"}}{{t "Все организации"}} <span class="badge">Q</span></a><div class="group">{{t "Организация"}}</div>{{end}}
     <a href="/admin" {{if eq .Path "/admin"}}class="on"{{end}}>{{template "i" "dashboard"}}{{t "Главная"}}</a>
     <a href="/admin/assignments" {{if or (eq .Path "/admin/assignments") (eq .Path "/admin/assign")}}class="on"{{end}}>{{template "i" "induction"}}{{t "Инструктажи"}}</a>
     <a class="sub" href="/admin/inductions">{{t "Шаблоны инструктажей"}}</a>
@@ -41,7 +42,7 @@
     <a href="/admin/journals/print" target="_blank" hx-boost="false">{{template "i" "file"}}{{t "Отчёты"}}</a>
     <a href="/admin/org" {{if eq .Path "/admin/org"}}class="on"{{end}}>{{template "i" "org"}}{{t "Справочники"}}</a>
     {{if eq .Me.Role "admin"}}<a href="/admin/settings" {{if eq .Path "/admin/settings"}}class="on"{{end}}>{{template "i" "settings"}}{{t "Настройки"}}</a>{{end}}
-    <a href="/m">{{template "i" "phone"}}{{t "Мобильная версия"}}</a>
+    {{if not .Me.PlatformAdmin}}<a href="/m">{{template "i" "phone"}}{{t "Мобильная версия"}}</a>{{end}}
   </nav>
   <div>
     <header class="topbar">
@@ -51,6 +52,36 @@
       {{template "themeToggle" .}}
       {{template "langswitch" .}}
       <span class="hide-sm"><b>{{.Me.Name}}</b> <span class="muted small">· {{t (role .Me.Role)}}</span></span>
+      <form method="post" action="/logout"><button class="btn">{{template "i" "logout"}}<span class="hide-sm">{{t "Выйти"}}</span></button></form>
+    </header>
+    <main class="main"><div class="pad">{{template "content" .}}</div></main>
+  </div>
+</div>
+</body></html>{{end}}
+
+{{/* Глобальный кабинет администратора платформы */}}
+{{define "platform"}}{{template "head" .}}<title>{{template "title" .}} — Qauipsiz</title></head>
+<body hx-boost="true">
+<div id="toast" role="alert"></div>
+<div class="admin platform-admin">
+  <input type="checkbox" id="nav" class="nav-toggle" aria-hidden="true">
+  <label for="nav" class="nav-shade" aria-hidden="true"></label>
+  <nav class="side" id="side">
+    <a class="logo" href="/platform"><span class="logo-mark">{{template "i" "shield"}}</span><span class="logo-t">Qauipsiz</span></a>
+    <div class="group">{{t "Управление платформой"}}</div>
+    <a href="/platform" {{if eq .Path "/platform"}}class="on"{{end}}>{{template "i" "building"}}{{t "Организации"}}</a>
+    <a href="/platform/orgs/new" {{if eq .Path "/platform/orgs/new"}}class="on"{{end}}>{{template "i" "plus"}}{{t "Новая организация"}}</a>
+    <div class="group">{{t "Активный контекст"}}</div>
+    <a href="/admin">{{template "i" "dashboard"}}{{.Me.OrgName}}</a>
+  </nav>
+  <div>
+    <header class="topbar">
+      <label for="nav" class="burger" aria-label="Меню" role="button" tabindex="0">{{template "i" "menu"}}</label>
+      <span class="badge info hide-sm">{{t "Администратор Qauipsiz"}}</span>
+      <span class="muted small grow hide-sm">{{t "Активная организация"}}: {{.Me.OrgName}}</span>
+      {{template "themeToggle" .}}
+      {{template "langswitch" .}}
+      <span class="hide-sm"><b>{{.Me.Name}}</b></span>
       <form method="post" action="/logout"><button class="btn">{{template "i" "logout"}}<span class="hide-sm">{{t "Выйти"}}</span></button></form>
     </header>
     <main class="main"><div class="pad">{{template "content" .}}</div></main>

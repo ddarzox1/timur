@@ -46,6 +46,13 @@ func (m *memRepo) SessionUser(_ context.Context, token string, _ time.Time) (dom
 	}
 	return u, nil
 }
+func (m *memRepo) SetSessionOrg(_ context.Context, token string, _ *int64) error {
+	u, ok := m.sessions[token]
+	if !ok || !u.PlatformAdmin {
+		return domain.ErrForbidden
+	}
+	return nil
+}
 func (m *memRepo) DeleteSession(_ context.Context, token string) error {
 	delete(m.sessions, token)
 	return nil

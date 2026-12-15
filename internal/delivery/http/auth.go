@@ -12,10 +12,24 @@ import (
 )
 
 func homeFor(u domain.User) string {
+	if u.PlatformAdmin {
+		return "/platform"
+	}
 	if u.HasBackoffice() {
 		return "/admin"
 	}
 	return "/m"
+}
+
+func (h *Handler) switchOrganization(w http.ResponseWriter, r *http.Request, orgID *int64, to string) error {
+	c, err := r.Cookie(sessionCookie)
+	if err != nil {
+		return domain.ErrNotFound
+	}
+	if _, err := h.auth.UseOrganization(r.Context(), c.Value, orgID); err != nil {
+		return err
+	}
+	return redirect(w, r, to)
 }
 
 func (h *Handler) loginPage(w http.ResponseWriter, r *http.Request, u domain.User) error {

@@ -8,32 +8,35 @@ import (
 	"golang.org/x/crypto/bcrypt"
 )
 
-// Seed создаёт демо-организацию ТОО «Строй-Инвест», если база пустая.
+// Seed создаёт служебную организацию Qauipsiz и демо-клиента, если база пустая.
 func Seed(ctx context.Context, db *pgxpool.Pool) error {
 	var n int
 	if err := db.QueryRow(ctx, `SELECT count(*) FROM orgs`).Scan(&n); err != nil || n > 0 {
 		return err
 	}
 	return pgx.BeginFunc(ctx, db, func(tx pgx.Tx) error {
-		var org, depBuild, depStore, depAdm, locAlatau, locStore int64
+		var platformOrg, org, depBuild, depStore, depAdm, locAlatau, locStore int64
 		var qerr error
 		q := func(dst *int64, sql string, args ...any) {
 			if qerr == nil {
 				qerr = tx.QueryRow(ctx, sql+` RETURNING id`, args...).Scan(dst)
 			}
 		}
+		q(&platformOrg, `INSERT INTO orgs (name) VALUES ('Qauipsiz')`)
 		q(&org, `INSERT INTO orgs (name, bin, created_at) VALUES ('ТОО «Строй-Инвест»', '180340012345', now() - interval '128 days')`)
 		q(&depAdm, `INSERT INTO departments (org_id, name) VALUES ($1, 'Администрация')`, org)
 		q(&depBuild, `INSERT INTO departments (org_id, parent_id, name) VALUES ($1, $2, 'Строительный участок №1')`, org, depAdm)
 		q(&depStore, `INSERT INTO departments (org_id, parent_id, name) VALUES ($1, $2, 'Склад')`, org, depAdm)
 		q(&locAlatau, `INSERT INTO locations (org_id, name, address, lat, lng) VALUES ($1, 'Объект ЖК Алатау, Алматы', 'пр. Аль-Фараби, 77', 43.2389, 76.8897)`, org)
 		q(&locStore, `INSERT INTO locations (org_id, name, address, lat, lng) VALUES ($1, 'Склад №2, Караганда', 'ул. Складская, 12', 49.8047, 73.1094)`, org)
-		var aigerim, erlan, daniyar, assel int64
+		var platformAdmin, aigerim, erlan, daniyar, assel int64
 		demoHash, err := bcrypt.GenerateFromPassword([]byte("Demo1234"), bcrypt.DefaultCost)
 		if err != nil {
 			return err
 		}
 		u := `INSERT INTO users (org_id, phone, iin, name, birth_year, position, department_id, location_id, role, password_hash) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`
+		q(&platformAdmin, `INSERT INTO users (org_id, phone, iin, name, birth_year, position, role, password_hash, platform_admin) VALUES ($1,$2,$3,$4,$5,$6,'admin',$7,true)`,
+			platformOrg, "77010000000", "900101300057", "Администратор Qauipsiz", 1990, "Администратор платформы", string(demoHash))
 		q(&aigerim, u, org, "77010000001", "900101300017", "Айгерим Нурланова", 1990, "Инженер по охране труда", depAdm, locAlatau, "admin", string(demoHash))
 		q(&erlan, u, org, "77010000002", "900101300027", "Ерлан Сапаров", 1988, "Монтажник", depBuild, locAlatau, "worker", string(demoHash))
 		q(&daniyar, u, org, "77010000003", "900101300037", "Данияр Ахметов", 1985, "Прораб", depBuild, locAlatau, "worker", string(demoHash))

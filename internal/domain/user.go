@@ -15,22 +15,38 @@ const (
 // Теги db используются репозиторием для сканирования строк; на сам домен не влияют.
 
 type User struct {
-	ID           int64      `db:"id"`
-	OrgID        int64      `db:"org_id"`
-	Phone        string     `db:"phone"`
-	IIN          string     `db:"iin"`
-	Name         string     `db:"name"`
-	BirthYear    *int       `db:"birth_year"`
-	Position     string     `db:"position"`
-	DepartmentID *int64     `db:"department_id"`
-	LocationID   *int64     `db:"location_id"`
-	Role         string     `db:"role"`
-	Active       bool       `db:"active"`
-	OrgName      string     `db:"org_name"`
-	Department   string     `db:"department"`
-	Location     string     `db:"location"`
-	Overdue      bool       `db:"overdue"`
-	LastSeenAt   *time.Time `db:"last_seen_at"`
+	ID            int64      `db:"id"`
+	OrgID         int64      `db:"org_id"`
+	PlatformAdmin bool       `db:"platform_admin"`
+	Phone         string     `db:"phone"`
+	IIN           string     `db:"iin"`
+	Name          string     `db:"name"`
+	BirthYear     *int       `db:"birth_year"`
+	Position      string     `db:"position"`
+	DepartmentID  *int64     `db:"department_id"`
+	LocationID    *int64     `db:"location_id"`
+	Role          string     `db:"role"`
+	Active        bool       `db:"active"`
+	OrgName       string     `db:"org_name"`
+	Department    string     `db:"department"`
+	Location      string     `db:"location"`
+	Overdue       bool       `db:"overdue"`
+	LastSeenAt    *time.Time `db:"last_seen_at"`
+}
+
+// PlatformOrg — организация в глобальном кабинете Qauipsiz со сводными счётчиками.
+type PlatformOrg struct {
+	ID                int64      `db:"id"`
+	Name              string     `db:"name"`
+	BIN               string     `db:"bin"`
+	LastInjuryAt      *time.Time `db:"last_injury_at"`
+	RepeatWarnDays    int        `db:"repeat_warn_days"`
+	CreatedAt         time.Time  `db:"created_at"`
+	ActiveUsers       int        `db:"active_users"`
+	Admins            int        `db:"admins"`
+	Locations         int        `db:"locations"`
+	OpenHazards       int        `db:"open_hazards"`
+	OverdueInductions int        `db:"overdue_inductions"`
 }
 
 // SeesOrg — специалист БиОТ или технический администратор: видит всю организацию.

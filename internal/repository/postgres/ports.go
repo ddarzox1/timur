@@ -8,6 +8,7 @@ import (
 	"qauipsiz/internal/usecase/induction"
 	"qauipsiz/internal/usecase/people"
 	"qauipsiz/internal/usecase/pilot"
+	"qauipsiz/internal/usecase/platform"
 )
 
 // Store реализует все порты usecase — проверка на этапе компиляции.
@@ -22,4 +23,5 @@ var (
 	_ people.Repo         = (*Store)(nil)
 	_ dashboard.Repo      = (*Store)(nil)
 	_ pilot.Repo          = (*Store)(nil)
+	_ platform.Repo       = (*Store)(nil)
 )

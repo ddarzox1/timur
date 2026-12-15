@@ -50,6 +50,11 @@ hr{border:0;border-top:var(--rule-hair) solid var(--color-rule);margin:var(--spa
 .filters{display:flex;flex-wrap:wrap;gap:var(--space-xs);align-items:end;padding:var(--space-sm);background:var(--color-paper-3);border:var(--rule-bar) solid var(--color-ink)}
 .filters .field{margin:0;min-width:160px}
 .filters input,.filters select{min-height:38px}
+.platform-kpi{margin-bottom:var(--space-md);grid-template-columns:repeat(4,minmax(0,1fr))}
+.platform-orgs td:first-child{min-width:220px}
+.platform-orgs td:last-child{width:1%;white-space:nowrap}
+.platform-org-form{max-width:900px}
+@media(max-width:760px){.platform-kpi{grid-template-columns:repeat(2,minmax(0,1fr))}.platform-orgs td:last-child{width:auto}.platform-orgs td:last-child .btn{width:100%}}
 
 /* ============ каркас админки ============ */
 .admin{min-height:100vh}

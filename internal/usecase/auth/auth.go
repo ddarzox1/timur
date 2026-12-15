@@ -27,6 +27,7 @@ type Repo interface {
 	LoginCredential(ctx context.Context, iin string) (Credential, error)
 	CreateSession(ctx context.Context, userID int64, tokenHash string, expires time.Time) (domain.User, error)
 	SessionUser(ctx context.Context, tokenHash string, now time.Time) (domain.User, error)
+	SetSessionOrg(ctx context.Context, tokenHash string, orgID *int64) error
 	DeleteSession(ctx context.Context, tokenHash string) error
 	PasswordHash(ctx context.Context, userID int64) (string, error)
 	UpdatePassword(ctx context.Context, userID int64, passwordHash string) error
@@ -90,6 +91,19 @@ func (s *Service) SessionUser(ctx context.Context, token string) (domain.User, e
 		return domain.User{}, domain.ErrNotFound
 	}
 	return s.repo.SessionUser(ctx, hash(token), s.now())
+}
+
+// UseOrganization меняет активную организацию только у сессии администратора платформы.
+// orgID=nil возвращает его в домашнюю организацию.
+func (s *Service) UseOrganization(ctx context.Context, token string, orgID *int64) (domain.User, error) {
+	if token == "" {
+		return domain.User{}, domain.ErrNotFound
+	}
+	tokenHash := hash(token)
+	if err := s.repo.SetSessionOrg(ctx, tokenHash, orgID); err != nil {
+		return domain.User{}, err
+	}
+	return s.repo.SessionUser(ctx, tokenHash, s.now())
 }
 
 func (s *Service) Logout(ctx context.Context, token string) error {

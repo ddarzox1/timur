@@ -1,0 +1,39 @@
+{{define "page"}}{{template "platform" .}}{{end}}
+{{define "title"}}{{t "Организации"}}{{end}}
+{{define "content"}}
+<div class="dash-head">
+  <div><h1>{{t "Организации"}}</h1><p class="muted">{{t "Глобальное управление клиентами Qauipsiz"}}</p></div>
+  <a class="btn primary" href="/platform/orgs/new">{{template "i" "plus"}}{{t "Добавить организацию"}}</a>
+</div>
+
+{{if .Created}}<div class="success">{{t "Организация создана. Теперь можно открыть её кабинет и добавить сотрудников."}}</div>{{end}}
+
+<div class="kpi platform-kpi">
+  <div><span class="lbl">{{t "Организаций"}}</span><span class="num">{{len .Overview.Organizations}}</span></div>
+  <div><span class="lbl">{{t "Активных пользователей"}}</span><span class="num">{{.Overview.ActiveUsers}}</span></div>
+  <div {{if .Overview.OpenHazards}}class="danger"{{end}}><span class="lbl">{{t "Открытых опасностей"}}</span><span class="num">{{.Overview.OpenHazards}}</span></div>
+  <div {{if .Overview.OverdueInductions}}class="danger"{{end}}><span class="lbl">{{t "Просроченных инструктажей"}}</span><span class="num">{{.Overview.OverdueInductions}}</span></div>
+</div>
+
+<form class="filters" method="get" action="/platform">
+  <div class="field grow"><label for="org-q">{{t "Поиск"}}</label><input id="org-q" type="search" name="q" value="{{.Q}}" placeholder="{{t "Название или БИН"}}"></div>
+  <button class="btn" type="submit">{{template "i" "search"}}{{t "Найти"}}</button>
+  {{if .Q}}<a class="btn" href="/platform">{{t "Сбросить"}}</a>{{end}}
+</form>
+
+{{if .Overview.Organizations}}
+<div class="table-wrap">
+  <table class="rtable platform-orgs">
+    <thead><tr><th>{{t "Организация"}}</th><th>{{t "Пользователи"}}</th><th>{{t "Объекты"}}</th><th>{{t "Требует внимания"}}</th><th>{{t "Подключена"}}</th><th></th></tr></thead>
+    <tbody>{{range .Overview.Organizations}}<tr>
+      <td data-label="{{t "Организация"}}"><b>{{.Name}}</b>{{if .BIN}}<br><span class="muted">БИН {{.BIN}}</span>{{end}}</td>
+      <td data-label="{{t "Пользователи"}}"><b>{{.ActiveUsers}}</b><br>{{if .Admins}}<span class="badge ok">{{.Admins}} {{t "адм."}}</span>{{else}}<span class="badge warn">{{t "Нет локального админа"}}</span>{{end}}</td>
+      <td data-label="{{t "Объекты"}}">{{.Locations}}</td>
+      <td data-label="{{t "Требует внимания"}}">{{if .OpenHazards}}<span class="badge danger">{{.OpenHazards}} {{t "опасн."}}</span>{{end}} {{if .OverdueInductions}}<span class="badge warn">{{.OverdueInductions}} {{t "просроч."}}</span>{{end}}{{if and (not .OpenHazards) (not .OverdueInductions)}}<span class="muted">—</span>{{end}}</td>
+      <td data-label="{{t "Подключена"}}">{{date .CreatedAt}}</td>
+      <td data-label=""><form method="post" action="/platform/orgs/{{.ID}}/enter"><button class="btn primary" type="submit">{{t "Открыть кабинет"}}{{template "i" "chevron-right"}}</button></form></td>
+    </tr>{{end}}</tbody>
+  </table>
+</div>
+{{else}}<div class="empty"><p>{{t "Организации не найдены"}}</p>{{if .Q}}<a class="btn" href="/platform">{{t "Показать все"}}</a>{{end}}</div>{{end}}
+{{end}}

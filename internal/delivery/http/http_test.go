@@ -34,6 +34,7 @@ import (
 	"qauipsiz/internal/usecase/induction"
 	"qauipsiz/internal/usecase/people"
 	"qauipsiz/internal/usecase/pilot"
+	"qauipsiz/internal/usecase/platform"
 )
 
 // Сквозные тесты HTTP-слоя поверх настоящих usecase и Postgres (docker compose up -d db).
@@ -76,6 +77,7 @@ func setupWith(t *testing.T, fs httpdelivery.FileServer) env {
 		People:     people.New(store, files),
 		Dashboard:  dashboard.New(store),
 		Pilot:      pilot.New(store),
+		Platform:   platform.New(store),
 	}, fs, httpdelivery.Options{PricePerUser: 9990, FilesOrigin: "https://s3.example.kz"})
 	srv := httptest.NewServer(h.Routes())
 	t.Cleanup(srv.Close)
@@ -216,6 +218,51 @@ func TestLoginAndRoles(t *testing.T) {
 	e.post(t, worker, "/logout", nil)
 	if res, _ := e.get(t, worker, "/m"); res.StatusCode != http.StatusSeeOther {
 		t.Fatal("после выхода сессия не действует")
+	}
+}
+
+func TestPlatformAdminOrganizationsAndTenantContext(t *testing.T) {
+	fake := &fakeFiles{}
+	e := setupWith(t, fake)
+	platformIIN, homeOrg := e.newUser(t, nil, domain.RoleAdmin)
+	ordinaryIIN, targetOrg := e.newUser(t, nil, domain.RoleAdmin)
+	if _, err := e.db.Exec(ctx, `UPDATE users SET platform_admin=true WHERE iin=$1`, platformIIN); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.db.Exec(ctx, `UPDATE orgs SET name=CASE id WHEN $1 THEN 'Qauipsiz Home' ELSE 'Клиент Альфа' END WHERE id=ANY($2)`, homeOrg, []int64{homeOrg, targetOrg}); err != nil {
+		t.Fatal(err)
+	}
+
+	ordinary := e.login(t, ordinaryIIN)
+	if res, _ := e.get(t, ordinary, "/platform"); res.StatusCode != http.StatusForbidden {
+		t.Fatalf("обычный админ открыл кабинет платформы: %d", res.StatusCode)
+	}
+
+	admin := e.login(t, platformIIN)
+	if res, body := e.get(t, admin, "/platform"); res.StatusCode != http.StatusOK || !strings.Contains(body, "Qauipsiz Home") || !strings.Contains(body, "Клиент Альфа") {
+		t.Fatalf("список организаций: %d", res.StatusCode)
+	}
+	res := e.post(t, admin, fmt.Sprintf("/platform/orgs/%d/enter", targetOrg), nil)
+	if res.StatusCode != http.StatusSeeOther || res.Header.Get("Location") != "/admin" {
+		t.Fatalf("переход в организацию: %d %q", res.StatusCode, res.Header.Get("Location"))
+	}
+	if res, body := e.get(t, admin, "/admin"); res.StatusCode != http.StatusOK || !strings.Contains(body, "Клиент Альфа") || !strings.Contains(body, "Все организации") {
+		t.Fatalf("кабинет выбранной организации: %d", res.StatusCode)
+	}
+	if res, _ := e.get(t, admin, fmt.Sprintf("/files/%d/test.png", targetOrg)); res.StatusCode != http.StatusFound {
+		t.Fatalf("файл активной организации: %d", res.StatusCode)
+	}
+	if res, _ := e.get(t, admin, fmt.Sprintf("/files/%d/test.png", homeOrg)); res.StatusCode != http.StatusNotFound {
+		t.Fatalf("файл вне активного контекста: %d", res.StatusCode)
+	}
+
+	res = e.post(t, admin, "/platform/orgs", url.Values{"name": {"ТОО Новый клиент"}, "bin": {"123456789012"}, "repeat_warn_days": {"21"}})
+	if res.StatusCode != http.StatusSeeOther || !strings.HasPrefix(res.Header.Get("Location"), "/platform?created=") {
+		t.Fatalf("создание организации: %d %q", res.StatusCode, res.Header.Get("Location"))
+	}
+	var warnDays int
+	if err := e.db.QueryRow(ctx, `SELECT repeat_warn_days FROM orgs WHERE name='ТОО Новый клиент'`).Scan(&warnDays); err != nil || warnDays != 21 {
+		t.Fatalf("созданная организация: warn=%d err=%v", warnDays, err)
 	}
 }
 
